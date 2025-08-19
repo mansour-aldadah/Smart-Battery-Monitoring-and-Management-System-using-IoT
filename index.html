@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Battery Monitoring - IoT Project</title>
+
+    <!-- Import beautiful font -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- === CSS Styles === -->
+    <style>
+      /* Basic settings and fonts */
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #1a1a2e;
+        color: #e0e0e0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+
+      /* Main dashboard container */
+      .dashboard-container {
+        width: 100%;
+        max-width: 600px;
+        background-color: #16213e;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        border: 1px solid #0f3460;
+      }
+
+      h1,
+      h2 {
+        color: #e94560;
+        text-align: center;
+      }
+
+      h1 {
+        margin-bottom: 20px;
+      }
+
+      h2 {
+        margin-bottom: 15px;
+        border-bottom: 1px solid #0f3460;
+        padding-bottom: 5px;
+      }
+
+      /* Main status banner */
+      .status-banner {
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 1.2em;
+        margin-bottom: 20px;
+        transition: background-color 0.5s ease;
+        background-color: #535353;
+      }
+
+      /* Grid layout for main data */
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+
+      .metric-card {
+        background-color: #0f3460;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .metric-card .value {
+        font-size: 2.5em;
+        font-weight: bold;
+        color: #ffffff;
+        margin: 0;
+      }
+
+      /* Charge percentage bar */
+      .progress-bar-container {
+        width: 100%;
+        height: 30px;
+        background-color: #1a1a2e;
+        border-radius: 15px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-bar-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 15px;
+        transition: width 0.5s ease, background-color 0.5s ease;
+      }
+
+      #percentage-value {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-weight: bold;
+        color: #ffffff;
+        text-shadow: 1px 1px 2px black;
+      }
+
+      /* Load status section */
+      .relays-section {
+        background-color: #0f3460;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+
+      .relay-status {
+        display: flex;
+        align-items: center;
+        font-size: 1.1em;
+        margin-bottom: 15px;
+        justify-content: space-between;
+      }
+
+      .relay-info {
+        display: flex;
+        align-items: center;
+        flex-grow: 1;
+      }
+
+      .relay-status p {
+        margin: 0;
+        flex-grow: 1;
+      }
+
+      .indicator {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        margin-left: 15px;
+        transition: background-color 0.5s ease;
+      }
+
+      .relay-text {
+        font-weight: bold;
+        width: 40px;
+        margin-right: 10px;
+      }
+
+      /* Control buttons */
+      .control-section {
+        background-color: #0f3460;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+
+      .control-buttons {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+      }
+
+      .control-btn {
+        flex: 1;
+        min-width: 120px;
+        padding: 12px 15px;
+        border: none;
+        border-radius: 8px;
+        font-family: "Inter", sans-serif;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.9em;
+      }
+
+      .btn-primary {
+        background-color: #2196f3;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background-color: #1976d2;
+        transform: translateY(-2px);
+      }
+
+      .btn-success {
+        background-color: #4caf50;
+        color: white;
+      }
+
+      .btn-success:hover {
+        background-color: #388e3c;
+        transform: translateY(-2px);
+      }
+
+      .btn-danger {
+        background-color: #f44336;
+        color: white;
+      }
+
+      .btn-danger:hover {
+        background-color: #d32f2f;
+        transform: translateY(-2px);
+      }
+
+      .btn-disabled {
+        background-color: #424242;
+        color: #757575;
+        cursor: not-allowed;
+      }
+
+      .btn-disabled:hover {
+        transform: none;
+      }
+
+      /* Status message */
+      .control-status {
+        text-align: center;
+        padding: 10px;
+        border-radius: 5px;
+        margin-top: 10px;
+        font-weight: bold;
+        display: none;
+      }
+
+      .status-success {
+        background-color: rgba(76, 175, 80, 0.2);
+        color: #4caf50;
+        border: 1px solid #4caf50;
+      }
+
+      .status-error {
+        background-color: rgba(244, 67, 54, 0.2);
+        color: #f44336;
+        border: 1px solid #f44336;
+      }
+
+      .status-info {
+        background-color: rgba(33, 150, 243, 0.2);
+        color: #2196f3;
+        border: 1px solid #2196f3;
+      }
+
+      /* Status colors */
+      .status-normal {
+        background-color: #2e7d32;
+      }
+      .status-warning {
+        background-color: #f9a825;
+      }
+      .status-critical {
+        background-color: #c62828;
+      }
+
+      .color-normal {
+        background-color: #4caf50;
+      }
+      .color-warning {
+        background-color: #ffc107;
+      }
+      .color-critical {
+        background-color: #f44336;
+      }
+      .color-off {
+        background-color: #616161;
+      }
+
+      .footer {
+        text-align: center;
+        font-size: 0.8em;
+        color: #7a7a7a;
+        margin-top: 20px;
+      }
+
+      /* Live animations */
+      .loading {
+        opacity: 0.6;
+        pointer-events: none;
+      }
+
+      @keyframes pulse {
+        0% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      .pulse {
+        animation: pulse 1s infinite;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <h1>Battery Monitoring System</h1>
+
+      <!-- Main status banner -->
+      <div id="status-banner" class="status-banner">Loading data...</div>
+
+      <div class="metrics-grid">
+        <!-- Voltage display card -->
+        <div class="metric-card">
+          <h2>Voltage</h2>
+          <p class="value" id="voltage-value">-- V</p>
+        </div>
+
+        <!-- Charge percentage display card -->
+        <div class="metric-card">
+          <h2>Charge Percentage</h2>
+          <div class="progress-bar-container">
+            <div id="percentage-bar" class="progress-bar-fill"></div>
+            <span id="percentage-value">-- %</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Load status (Relays) -->
+      <div class="relays-section">
+        <h2>Load Status</h2>
+        <div class="relay-status">
+          <div class="relay-info">
+            <span id="relay1-indicator" class="indicator color-off"></span>
+            <p>Primary Load (Relay 1)</p>
+          </div>
+          <span id="relay1-text" class="relay-text">OFF</span>
+        </div>
+        <div class="relay-status">
+          <div class="relay-info">
+            <span id="relay2-indicator" class="indicator color-off"></span>
+            <p>Secondary Load (Relay 2)</p>
+          </div>
+          <span id="relay2-text" class="relay-text">OFF</span>
+        </div>
+      </div>
+
+      <!-- Control section -->
+      <div class="control-section">
+        <h2>Manual Control</h2>
+        <div class="control-buttons">
+          <button id="relay1-on-btn" class="control-btn btn-success">
+            Turn On Primary Load
+          </button>
+          <button id="relay1-off-btn" class="control-btn btn-danger">
+            Turn Off Primary Load
+          </button>
+        </div>
+        <div class="control-buttons">
+          <button id="relay2-on-btn" class="control-btn btn-success">
+            Turn On Secondary Load
+          </button>
+          <button id="relay2-off-btn" class="control-btn btn-danger">
+            Turn Off Secondary Load
+          </button>
+        </div>
+        <div class="control-buttons">
+          <button id="auto-mode-btn" class="control-btn btn-primary">
+            Enable Auto Mode
+          </button>
+          <button id="manual-mode-btn" class="control-btn btn-primary">
+            Enable Manual Mode
+          </button>
+        </div>
+
+        <div id="control-status" class="control-status"></div>
+      </div>
+
+      <p class="footer">Data is updated live and directly</p>
+    </div>
+
+    <!-- Import Firebase libraries -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.7/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.7/firebase-database-compat.js"></script>
+
+    <!-- === JavaScript Logic === -->
+    <script>
+      // ============== 1. Firebase Connection Settings ==============
+      const firebaseConfig = {
+        apiKey: "AIzaSyBY3jmyjMhDZ4uDHk95DOn_QJmnRi6jGRk",
+        authDomain: "iot-final-project-baaf4.firebaseapp.com",
+        databaseURL:
+          "https://iot-final-project-baaf4-default-rtdb.firebaseio.com",
+        projectId: "iot-final-project-baaf4",
+        storageBucket: "iot-final-project-baaf4.firebasestorage.app",
+        messagingSenderId: "742779979557",
+        appId: "1:742779979557:web:23eaea4c9e84acf14a3ccc",
+        measurementId: "G-ZTR4MY2YG1"
+      };
+
+      // ============== 2. Firebase Initialization and Database Connection ==============
+      firebase.initializeApp(firebaseConfig);
+      const database = firebase.database();
+
+      // Database paths
+      const dataPath = "battery_monitor/current";
+      const controlPath = "battery_monitor/control";
+
+      // ============== 3. Get Page Elements ==============
+      const voltageElement = document.getElementById("voltage-value");
+      const percentageBar = document.getElementById("percentage-bar");
+      const percentageValue = document.getElementById("percentage-value");
+      const statusBanner = document.getElementById("status-banner");
+      const relay1Indicator = document.getElementById("relay1-indicator");
+      const relay1Text = document.getElementById("relay1-text");
+      const relay2Indicator = document.getElementById("relay2-indicator");
+      const relay2Text = document.getElementById("relay2-text");
+
+      // Control elements
+      const relay1OnBtn = document.getElementById("relay1-on-btn");
+      const relay1OffBtn = document.getElementById("relay1-off-btn");
+      const relay2OnBtn = document.getElementById("relay2-on-btn");
+      const relay2OffBtn = document.getElementById("relay2-off-btn");
+      const autoModeBtn = document.getElementById("auto-mode-btn");
+      const manualModeBtn = document.getElementById("manual-mode-btn");
+      const controlStatus = document.getElementById("control-status");
+
+      // State variables
+      let currentMode = "auto"; // auto or manual
+      let isConnected = false;
+
+      // ============== 4. Listen for Database Changes ==============
+      database.ref(dataPath).on("value", (snapshot) => {
+        const data = snapshot.val();
+        isConnected = true;
+
+        if (data) {
+          voltageElement.innerText = `${parseFloat(data.voltage).toFixed(2)} V`;
+
+          const percentage = parseFloat(data.percentage).toFixed(1);
+          percentageValue.innerText = `${percentage} %`;
+          percentageBar.style.width = `${percentage}%`;
+
+          updateStatusAndColors(data.system_status);
+          updateRelayStatus(relay1Indicator, relay1Text, data.relay1_status);
+          updateRelayStatus(relay2Indicator, relay2Text, data.relay2_status);
+
+          // Update current mode from data
+          if (typeof data.manual_mode !== "undefined") {
+            currentMode = data.manual_mode ? "manual" : "auto";
+            updateModeButtons();
+          }
+
+          updateButtonStates(data.system_status);
+
+          console.log("Data updated:", {
+            voltage: data.voltage,
+            percentage: data.percentage,
+            relay1: data.relay1_status,
+            relay2: data.relay2_status,
+            mode: currentMode,
+            status: data.system_status
+          });
+        } else {
+          statusBanner.innerText = "No data available...";
+        }
+      });
+
+      // Monitor connection status
+      database.ref(".info/connected").on("value", (snapshot) => {
+        isConnected = snapshot.val();
+        console.log("Connection status:", isConnected);
+        if (!isConnected) {
+          showControlStatus("Connection to database lost", "error");
+        }
+      });
+
+      // Monitor control commands to ensure updates
+      database.ref(controlPath).on("value", (snapshot) => {
+        const controlData = snapshot.val();
+        if (controlData) {
+          console.log("Control data received:", controlData);
+          // Update mode from control data as well
+          if (typeof controlData.manual_mode !== "undefined") {
+            const newMode = controlData.manual_mode ? "manual" : "auto";
+            if (newMode !== currentMode) {
+              currentMode = newMode;
+              updateModeButtons();
+              console.log("Mode synchronized from Arduino:", currentMode);
+            }
+          }
+        }
+      });
+
+      // ============== 5. Control Button Events ==============
+      relay1OnBtn.addEventListener("click", () =>
+        sendRelayCommand("relay1", true)
+      );
+      relay1OffBtn.addEventListener("click", () =>
+        sendRelayCommand("relay1", false)
+      );
+      relay2OnBtn.addEventListener("click", () =>
+        sendRelayCommand("relay2", true)
+      );
+      relay2OffBtn.addEventListener("click", () =>
+        sendRelayCommand("relay2", false)
+      );
+
+      autoModeBtn.addEventListener("click", () => setControlMode("auto"));
+      manualModeBtn.addEventListener("click", () => setControlMode("manual"));
+
+      // ============== 6. Control Functions ==============
+
+      /**
+       * Send command to control relay
+       */
+      function sendRelayCommand(relay, state) {
+        if (!isConnected) {
+          showControlStatus("No connection to database", "error");
+          return;
+        }
+
+        if (currentMode === "auto") {
+          showControlStatus("Must enable manual mode first", "error");
+          return;
+        }
+
+        const button = event.target;
+        button.classList.add("loading");
+
+        // Send updates to Firebase
+        const updates = {};
+        updates[`${relay}_manual`] = state;
+        updates["manual_mode"] = true;
+        updates["last_update"] = Date.now();
+
+        console.log("Sending relay command:", updates);
+
+        database
+          .ref(controlPath)
+          .update(updates)
+          .then(() => {
+            console.log("Relay command sent successfully");
+            showControlStatus(
+              `${state ? "Turned on" : "Turned off"} ${
+                relay === "relay1" ? "Primary Load" : "Secondary Load"
+              } command sent`,
+              "success"
+            );
+            
+            // Wait a moment for Arduino to process, then verify
+            setTimeout(() => {
+              database.ref(dataPath).once("value", (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                  const actualState = relay === "relay1" ? data.relay1_status : data.relay2_status;
+                  if (actualState !== state) {
+                    showControlStatus(
+                      `Warning: ${relay === "relay1" ? "Primary Load" : "Secondary Load"} may not have changed as expected`,
+                      "error"
+                    );
+                  }
+                }
+              });
+            }, 2000);
+          })
+          .catch((error) => {
+            console.error("Failed to send relay command:", error);
+            showControlStatus("Failed to send command: " + error.message, "error");
+          })
+          .finally(() => {
+            button.classList.remove("loading");
+          });
+      }
+
+      /**
+       * Change control mode (automatic/manual)
+       */
+      function setControlMode(mode) {
+        if (!isConnected) {
+          showControlStatus("No connection to database", "error");
+          return;
+        }
+
+        currentMode = mode;
+        const button = event.target;
+        button.classList.add("loading");
+
+        const updates = {
+          manual_mode: mode === "manual",
+          last_update: Date.now()
+        };
+
+        console.log("Setting control mode:", updates);
+
+        database
+          .ref(controlPath)
+          .update(updates)
+          .then(() => {
+            console.log("Control mode updated successfully");
+            updateModeButtons();
+            updateButtonStates("NORMAL"); // Re-enable buttons after mode change
+            showControlStatus(
+              `${mode === "auto" ? "Auto" : "Manual"} mode enabled`,
+              "success"
+            );
+          })
+          .catch((error) => {
+            console.error("Failed to set control mode:", error);
+            showControlStatus("Failed to change mode: " + error.message, "error");
+            currentMode = mode === "auto" ? "manual" : "auto"; // Revert to previous state
+            updateModeButtons();
+          })
+          .finally(() => {
+            button.classList.remove("loading");
+          });
+      }
+
+      /**
+       * Update button states based on mode and status
+       */
+      function updateButtonStates(systemStatus) {
+        const isManual = currentMode === "manual";
+        const isCritical = systemStatus === "CRITICAL";
+
+        // Disable buttons in critical state or auto mode
+        const shouldDisable = !isManual || isCritical;
+
+        [relay1OnBtn, relay1OffBtn, relay2OnBtn, relay2OffBtn].forEach(
+          (btn) => {
+            if (shouldDisable) {
+              btn.classList.add("btn-disabled");
+              btn.disabled = true;
+            } else {
+              btn.classList.remove("btn-disabled");
+              btn.disabled = false;
+            }
+          }
+        );
+
+        if (isCritical && isManual) {
+          showControlStatus("Manual control disabled in critical state", "error");
+        }
+      }
+
+      /**
+       * Update mode buttons
+       */
+      function updateModeButtons() {
+        autoModeBtn.classList.remove("btn-success", "btn-primary");
+        manualModeBtn.classList.remove("btn-success", "btn-primary");
+
+        if (currentMode === "auto") {
+          autoModeBtn.classList.add("btn-success");
+          manualModeBtn.classList.add("btn-primary");
+        } else {
+          autoModeBtn.classList.add("btn-primary");
+          manualModeBtn.classList.add("btn-success");
+        }
+      }
+
+      /**
+       * Show control status message
+       */
+      function showControlStatus(message, type) {
+        controlStatus.innerText = message;
+        controlStatus.className = `control-status status-${type}`;
+        controlStatus.style.display = "block";
+
+        setTimeout(() => {
+          controlStatus.style.display = "none";
+        }, 3000);
+      }
+
+      // ============== 7. Helper Functions (same as previous) ==============
+
+      function updateStatusAndColors(status) {
+        statusBanner.classList.remove(
+          "status-normal",
+          "status-warning",
+          "status-critical"
+        );
+        percentageBar.classList.remove(
+          "color-normal",
+          "color-warning",
+          "color-critical"
+        );
+
+        switch (status) {
+          case "NORMAL":
+            statusBanner.innerText = "System Status: Normal";
+            statusBanner.classList.add("status-normal");
+            percentageBar.classList.add("color-normal");
+            break;
+          case "WARNING":
+            statusBanner.innerText = "System Status: Warning";
+            statusBanner.classList.add("status-warning");
+            percentageBar.classList.add("color-warning");
+            break;
+          case "CRITICAL":
+            statusBanner.innerText = "System Status: Critical!";
+            statusBanner.classList.add("status-critical");
+            percentageBar.classList.add("color-critical");
+            break;
+          default:
+            statusBanner.innerText = "Unknown status";
+        }
+      }
+
+      function updateRelayStatus(indicator, textElement, isOn) {
+        indicator.classList.remove("color-normal", "color-off");
+        if (isOn) {
+          indicator.classList.add("color-normal");
+          textElement.innerText = "ON";
+          textElement.style.color = "#4caf50";
+        } else {
+          indicator.classList.add("color-off");
+          textElement.innerText = "OFF";
+          textElement.style.color = "#616161";
+        }
+      }
+
+      // Interface initialization
+      updateModeButtons();
+    </script>
+  </body>
+</html>
